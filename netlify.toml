@@ -1,0 +1,4 @@
+# Static site, no build step. Only the site/ folder is published.
+[build]
+  publish = "site"
+  command = ""

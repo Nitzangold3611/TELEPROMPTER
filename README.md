@@ -6,11 +6,12 @@
 ## הרצה מקומית
 הקוד בנוי ממודולים, ולכן צריך שרת מקומי (פתיחה ישירה של הקובץ לא תעבוד):
 
-    python3 -m http.server 8080
+    python3 -m http.server 8080 --directory site
     # ואז http://localhost:8080
 
 ## מבנה
-- `index.html`, `css/app.css` – הממשק.
+- `site/` – כל מה שמתפרסם: `index.html`, `css/`, `js/`. Netlify מפרסם רק את התיקייה הזו (`netlify.toml`).
+- `site/index.html`, `site/css/app.css` – הממשק.
 - `js/prompter.js` – מנוע הגלילה. לא תלוי בממשק העורך או באחסון.
 - `js/storage.js` – שכבת אחסון: `chrome.storage.local` בתוך תוסף, `localStorage` באתר.
 - `js/i18n.js` – טקסטי הממשק בעברית ובאנגלית.

@@ -1,0 +1,65 @@
+:root {
+  --bg: #0e1116; --panel: #171c24; --line: #2a3240;
+  --fg: #eef1f5; --muted: #9aa5b4; --accent: #4cc2ff; --cue: #ffb454;
+  --font: "Heebo", "Assistant", "Noto Sans Hebrew", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: .5em .9em; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: #04121c; border-color: var(--accent); font-weight: 700; }
+
+/* ---------- editor ---------- */
+#editor-view { max-width: 980px; margin: 0 auto; padding: 20px 16px 40px; }
+.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.top h1 { font-size: 1.5rem; margin: 0; }
+.stats { margin: 0; color: var(--muted); flex: 1; min-width: 12em; }
+.field-label { display: block; color: var(--muted); margin-bottom: 6px; }
+#script { width: 100%; min-height: 42vh; resize: vertical; background: var(--panel); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 14px; font: 1.15rem/1.7 var(--font); }
+.hint { color: var(--muted); font-size: .85rem; min-height: 1.3em; margin: 4px 0 14px; }
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.settings label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.settings output { color: var(--fg); font-weight: 600; }
+.settings label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--fg); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+input[type=checkbox] { width: 1.2em; height: 1.2em; accent-color: var(--accent); }
+.keys { margin-top: 16px; color: var(--muted); }
+.keys summary { cursor: pointer; color: var(--fg); }
+.keys li { margin: 6px 0; }
+kbd { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+  color: var(--fg); font-family: inherit; }
+
+/* ---------- prompter ---------- */
+#prompter-view { position: fixed; inset: 0; background: #000; overflow: hidden; }
+#stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: pointer; user-select: none; }
+#stage.flip-h { transform: scaleX(-1); }
+#stage.flip-v { transform: scaleY(-1); }
+#stage.flip-h.flip-v { transform: scale(-1, -1); }
+#text { position: absolute; top: 0; left: 50%; width: var(--w, 70%); margin-left: calc(var(--w, 70%) / -2);
+  font-size: var(--fs, 56px); line-height: var(--lh, 1.5); font-weight: 600; color: #fff; will-change: transform; }
+#text p { margin: 0; overflow-wrap: break-word; }
+#text p.gap { height: .7em; }
+#text .cue { color: var(--cue); font-size: .6em; font-weight: 700; border: 2px solid var(--cue);
+  border-radius: .4em; padding: 0 .4em; margin-inline: .2em; vertical-align: middle; white-space: nowrap; }
+#guide { position: absolute; left: 0; right: 0; top: var(--guide, 35%); height: 0;
+  border-top: 2px solid rgba(76, 194, 255, .55); pointer-events: none; }
+#guide::before, #guide::after { content: ""; position: absolute; top: -11px; border: 10px solid transparent; }
+#guide::before { right: 0; border-right-color: var(--accent); }
+#guide::after { left: 0; border-left-color: var(--accent); }
+#countdown { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .75);
+  font-size: 30vmin; font-weight: 800; color: var(--accent); pointer-events: none; }
+#hud { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+  gap: 10px; flex-wrap: wrap; padding: 10px; background: rgba(14, 17, 22, .85); transition: opacity .4s; }
+#prompter-view.playing #hud { opacity: .12; }
+#prompter-view.playing #hud:hover, #prompter-view.playing #hud:focus-within { opacity: 1; }
+#hud span { min-width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+#toggle-btn { min-width: 3.2em; }
+
+@media (prefers-reduced-motion: reduce) { #hud { transition: none; } }

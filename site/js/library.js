@@ -64,6 +64,8 @@ export class Library {
       if (sentAt !== undefined) local.updatedAt = remote.updatedAt;
       return;
     }
+    // A read that lags behind our own last save must not bring an older version back.
+    if (local && sentAt === undefined && remote.updatedAt < local.updatedAt) return;
     if (remote.deleted) {
       delete this.scripts[remote.id];
       return;

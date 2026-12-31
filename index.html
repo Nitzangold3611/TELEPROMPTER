@@ -4,52 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>טלפרומפטר NGQA</title>
-<meta name="claude:search" content="טלפרומפטר להקלטת שיעורים ווידאו: כותבים או מדביקים תסריט, והטקסט נגלל בקצב קבוע של מילים לדקה מול המצלמה. תומך בעברית ובטקסט מעורב עם אנגלית, מצב מראה, קו קריאה, ספירה לאחור וקיצורי מקלדת וקליקר. Teleprompter, autocue, script scroller.">
+<meta name="claude:search" content="טלפרומפטר להקלטת שיעורים ווידאו: כותבים או מדביקים תסריט, והטקסט נגלל בקצב קבוע של מילים לדקה מול המצלמה. תומך בעברית ובטקסט מעורב עם אנגלית, מצב מראה, קו קריאה, ספירה לאחור וקיצורי מקלדת וקליקר. ממשק בעברית או באנגלית. Teleprompter, autocue, script scroller.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 
 <main id="editor-view">
   <header class="top">
-    <h1>טלפרומפטר</h1>
+    <h1 data-i18n="title">טלפרומפטר</h1>
     <p id="stats" class="stats" aria-live="polite"></p>
-    <button id="start" class="primary" type="button">▶ התחל הקראה</button>
+    <button id="lang" type="button" lang="en">English</button>
+    <button id="start" class="primary" type="button" data-i18n="start">▶ התחל הקראה</button>
   </header>
 
-  <label class="field-label" for="script">תסריט</label>
+  <label class="field-label" for="script" data-i18n="scriptLabel">תסריט</label>
   <textarea id="script" dir="auto" spellcheck="false"
     placeholder="כתבו או הדביקו כאן את התסריט. סימוני במה בסוגריים מרובעים, למשל [שקף 3] או [הפסקה], יוצגו בצבע אחר ולא ייספרו בזמן."></textarea>
   <p id="save-state" class="hint" aria-live="polite"></p>
 
-  <section class="settings" aria-label="הגדרות תצוגה">
-    <label>מהירות <output data-for="wpm"></output>
+  <section class="settings" id="settings" aria-label="הגדרות תצוגה">
+    <label><span data-i18n="wpm">מהירות</span> <output data-for="wpm"></output>
       <input type="range" data-setting="wpm" min="60" max="220" step="5"></label>
-    <label>גודל גופן <output data-for="fontSize"></output>
+    <label><span data-i18n="fontSize">גודל גופן</span> <output data-for="fontSize"></output>
       <input type="range" data-setting="fontSize" min="24" max="140" step="2"></label>
-    <label>רוחב שורה <output data-for="width"></output>
+    <label><span data-i18n="width">רוחב שורה</span> <output data-for="width"></output>
       <input type="range" data-setting="width" min="30" max="100" step="5"></label>
-    <label>ריווח שורות <output data-for="lineHeight"></output>
+    <label><span data-i18n="lineHeight">ריווח שורות</span> <output data-for="lineHeight"></output>
       <input type="range" data-setting="lineHeight" min="1.1" max="2.2" step="0.1"></label>
-    <label>גובה קו הקריאה <output data-for="guidePos"></output>
+    <label><span data-i18n="guidePos">גובה קו הקריאה</span> <output data-for="guidePos"></output>
       <input type="range" data-setting="guidePos" min="10" max="70" step="5"></label>
-    <label>ספירה לאחור <output data-for="countdown"></output>
+    <label><span data-i18n="countdown">ספירה לאחור</span> <output data-for="countdown"></output>
       <input type="range" data-setting="countdown" min="0" max="10" step="1"></label>
-    <label class="check"><input type="checkbox" data-setting="mirrorH"> מראה אופקית</label>
-    <label class="check"><input type="checkbox" data-setting="mirrorV"> מראה אנכית</label>
+    <label class="check"><input type="checkbox" data-setting="mirrorH"> <span data-i18n="mirrorH">מראה אופקית</span></label>
+    <label class="check"><input type="checkbox" data-setting="mirrorV"> <span data-i18n="mirrorV">מראה אנכית</span></label>
   </section>
 
   <details class="keys">
-    <summary>קיצורי מקלדת וקליקר</summary>
-    <ul>
-      <li><kbd>רווח</kbd> או <kbd>PageDown</kbd> (קליקר: הבא) – התחל / עצור</li>
-      <li><kbd>PageUp</kbd> (קליקר: הקודם) או <kbd>→</kbd> – חמש שניות אחורה</li>
-      <li><kbd>←</kbd> – חמש שניות קדימה</li>
-      <li><kbd>↑</kbd> <kbd>↓</kbd> – מהירות</li>
-      <li><kbd>+</kbd> <kbd>-</kbd> – גודל גופן</li>
-      <li><kbd>R</kbd> או <kbd>Home</kbd> – מההתחלה, עם ספירה לאחור</li>
-      <li><kbd>M</kbd> – מראה · <kbd>F</kbd> – מסך מלא · <kbd>Esc</kbd> – חזרה לעריכה</li>
-      <li>מגע ועכבר: הקשה לעצירה, גרירה או גלגלת לתיקון מיקום</li>
-    </ul>
+    <summary data-i18n="keysSummary">קיצורי מקלדת וקליקר</summary>
+    <ul id="keys"></ul>
   </details>
 </main>
 
@@ -61,13 +53,13 @@
   <div id="countdown" hidden></div>
   <div id="hud">
     <button type="button" data-act="toggle" id="toggle-btn">▶</button>
-    <button type="button" data-act="slower" title="לאט יותר">−</button>
+    <button type="button" data-act="slower" data-i18n-label="slower">−</button>
     <span id="hud-wpm"></span>
-    <button type="button" data-act="faster" title="מהר יותר">+</button>
+    <button type="button" data-act="faster" data-i18n-label="faster">+</button>
     <span id="hud-time"></span>
-    <button type="button" data-act="restart">מההתחלה</button>
-    <button type="button" data-act="fullscreen">מסך מלא</button>
-    <button type="button" data-act="exit">עריכה</button>
+    <button type="button" data-act="restart" data-i18n="restart">מההתחלה</button>
+    <button type="button" data-act="fullscreen" data-i18n="fullscreen">מסך מלא</button>
+    <button type="button" data-act="exit" data-i18n="edit">עריכה</button>
   </div>
 </div>
 

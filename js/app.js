@@ -1,23 +1,17 @@
 import { load, save } from './storage.js';
 import { Prompter, countWords, formatTime } from './prompter.js';
+import { STRINGS, LANGS, detectLang } from './i18n.js';
 
 const DEFAULTS = {
   wpm: 130, fontSize: 56, width: 70, lineHeight: 1.5, guidePos: 35, countdown: 3,
   mirrorH: false, mirrorV: false,
 };
 const UNITS = {
-  wpm: (v) => `${v} מילים לדקה`, fontSize: (v) => `${v}px`, width: (v) => `${v}%`,
-  lineHeight: (v) => Number(v).toFixed(1), guidePos: (v) => `${v}% מלמעלה`,
-  countdown: (v) => (Number(v) ? `${v} שניות` : 'בלי'),
+  wpm: (v) => T().wpmUnit(v), fontSize: (v) => `${v}px`, width: (v) => `${v}%`,
+  lineHeight: (v) => Number(v).toFixed(1), guidePos: (v) => T().guideUnit(v),
+  countdown: (v) => (Number(v) ? T().seconds(v) : T().none),
 };
-const SAMPLE = `[שקף 1]
-שלום וברוכים הבאים לשיעור. זהו תסריט לדוגמה, אפשר למחוק אותו ולהדביק תסריט משלכם.
-
-[שקף 2]
-הטקסט נגלל בקצב קבוע לפי מילים לדקה. מונחים באנגלית כמו ISTQB, Test Case או Prompt נשארים במקומם בתוך המשפט.
-
-[הפסקה]
-סימוני במה בסוגריים מרובעים מוצגים בצבע אחר, ולא נספרים בהערכת הזמן.`;
+const T = () => STRINGS[settings.lang] || STRINGS.he;
 
 const $ = (id) => document.getElementById(id);
 const editorView = $('editor-view');
@@ -38,9 +32,46 @@ const prompter = new Prompter({ stage, text: $('text'), onTick: updateHud, onEnd
 function updateStats() {
   const words = countWords(scriptEl.value);
   $('stats').textContent = words
-    ? `${words} מילים · כ-${formatTime((words / settings.wpm) * 60)} דקות ב-${settings.wpm} מילים לדקה`
-    : 'אין עדיין תסריט';
+    ? T().stats(words, formatTime((words / settings.wpm) * 60), settings.wpm)
+    : T().noScript;
   $('start').disabled = !words;
+}
+
+// Switches every interface text, the page direction and the arrow-key meaning.
+function applyLanguage() {
+  const t = T();
+  document.documentElement.lang = settings.lang;
+  document.documentElement.dir = LANGS[settings.lang].dir;
+  document.title = `${t.title} NGQA`;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t[el.dataset.i18n];
+  for (const el of document.querySelectorAll('[data-i18n-label]')) {
+    el.title = t[el.dataset.i18nLabel];
+    el.setAttribute('aria-label', t[el.dataset.i18nLabel]);
+  }
+  scriptEl.placeholder = t.placeholder;
+  $('settings').setAttribute('aria-label', t.settingsAria);
+  const other = settings.lang === 'he' ? 'en' : 'he';
+  $('lang').textContent = LANGS[other].name;
+  $('lang').lang = other;
+  $('keys').replaceChildren(...t.keys.map(([keys, text]) => {
+    const li = document.createElement('li');
+    keys.forEach((k) => {
+      const kbd = document.createElement('kbd');
+      kbd.textContent = k;
+      li.append(kbd, ' ');
+    });
+    li.append(keys.length ? `– ${text}` : text);
+    return li;
+  }));
+  $('save-state').textContent = '';
+  setPlayLabel(prompter.playing);
+  lastHud = '';
+  updateHud(prompter);
+}
+
+function setPlayLabel(on) {
+  $('toggle-btn').textContent = on ? '❚❚' : '▶';
+  $('toggle-btn').setAttribute('aria-label', on ? T().pause : T().play);
 }
 
 function applySettings() {
@@ -77,7 +108,7 @@ scriptEl.addEventListener('input', () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     const ok = await save('script', scriptEl.value);
-    $('save-state').textContent = ok ? 'נשמר במכשיר הזה' : 'השמירה נכשלה – כדאי להעתיק את הטקסט לגיבוי';
+    $('save-state').textContent = ok ? T().saved : T().saveFailed;
   }, 400);
 });
 
@@ -88,6 +119,15 @@ document.querySelectorAll('[data-setting]').forEach((input) => {
 });
 
 $('start').addEventListener('click', openPrompter);
+
+$('lang').addEventListener('click', () => {
+  const untouched = scriptEl.value === T().sample;
+  settings.lang = settings.lang === 'he' ? 'en' : 'he';
+  if (untouched) scriptEl.value = T().sample; // only the sample follows the language, never the user's text
+  applyLanguage();
+  applySettings();
+  save('settings', settings);
+});
 
 /* ---------- prompter ---------- */
 
@@ -151,8 +191,7 @@ function restart() {
 
 async function setPlaying(on) {
   prompterView.classList.toggle('playing', on);
-  $('toggle-btn').textContent = on ? '❚❚' : '▶';
-  $('toggle-btn').setAttribute('aria-label', on ? 'עצור' : 'התחל');
+  setPlayLabel(on);
   // Keep the screen awake while reading; not supported everywhere, so failures are ignored.
   try {
     if (on && !wakeLock && navigator.wakeLock) {
@@ -166,12 +205,12 @@ async function setPlaying(on) {
 }
 
 function updateHud(p) {
-  const text = `${formatTime(p.elapsed)} / נותרו ${formatTime(p.remaining)}`;
+  const text = T().hudTime(formatTime(p.elapsed), formatTime(p.remaining));
   if (text !== lastHud) {
     lastHud = text;
     $('hud-time').textContent = text;
   }
-  $('hud-wpm').textContent = `${settings.wpm} מ״ד`;
+  $('hud-wpm').textContent = T().hudWpm(settings.wpm);
 }
 
 function toggleFullscreen() {
@@ -197,11 +236,13 @@ $('hud').addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (prompterView.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const rtl = LANGS[settings.lang].dir === 'rtl';
   const map = {
     ' ': toggle, PageDown: toggle,
     PageUp: () => prompter.seekSeconds(-5),
-    ArrowRight: () => prompter.seekSeconds(-5),
-    ArrowLeft: () => prompter.seekSeconds(5),
+    // "Back" is the arrow that points to where the text came from in the interface language.
+    ArrowRight: () => prompter.seekSeconds(rtl ? -5 : 5),
+    ArrowLeft: () => prompter.seekSeconds(rtl ? 5 : -5),
     ArrowUp: ACTIONS.faster, ArrowDown: ACTIONS.slower,
     '+': () => setSetting('fontSize', settings.fontSize + 4),
     '=': () => setSetting('fontSize', settings.fontSize + 4),
@@ -249,7 +290,9 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- boot ---------- */
 
 (async function init() {
-  settings = { ...DEFAULTS, ...(await load('settings', {})) };
-  scriptEl.value = await load('script', SAMPLE);
+  settings = { ...DEFAULTS, lang: detectLang(), ...(await load('settings', {})) };
+  if (!STRINGS[settings.lang]) settings.lang = 'he';
+  scriptEl.value = await load('script', T().sample);
+  applyLanguage();
   applySettings();
 })();

@@ -91,3 +91,40 @@ test('no errors and no external requests', async ({ page }) => {
   await page.waitForTimeout(500);
   expect(problems).toEqual([]);
 });
+
+test.describe('English interface', () => {
+  test('toggle switches texts, direction and sample, and is remembered', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.locator('#lang').click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('#start')).toHaveText('▶ Start reading');
+    await expect(page.locator('#stats')).toContainText('words per minute');
+    await expect(page.locator('#script')).toHaveValue(/Hello and welcome/);
+    await expect(page.locator('#lang')).toHaveText('עברית');
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('Teleprompter');
+  });
+
+  test('switching language never replaces a script the user wrote', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#script').fill('התסריט שלי');
+    await page.locator('#lang').click();
+    await expect(page.locator('#script')).toHaveValue('התסריט שלי');
+  });
+
+  test('browser in English opens in English, and right arrow moves forward', async ({ browser }) => {
+    const ctx = await browser.newContext({ locale: 'en-US' });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.locator('h1')).toHaveText('Teleprompter');
+    await page.locator('#script').fill(words(130));
+    await page.locator('[data-setting=countdown]').fill('0');
+    await page.locator('#start').click();
+    await page.keyboard.press('Space');
+    const y = await textY(page);
+    await page.keyboard.press('ArrowRight');
+    expect(await textY(page)).toBeLessThan(y);
+    await ctx.close();
+  });
+});

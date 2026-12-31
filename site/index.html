@@ -4,45 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>טלפרומפטר NGQA</title>
-<meta name="claude:search" content="טלפרומפטר להקלטת שיעורים ווידאו: כותבים או מדביקים תסריט, והטקסט נגלל בקצב קבוע של מילים לדקה מול המצלמה. תומך בעברית ובטקסט מעורב עם אנגלית, מצב מראה, קו קריאה, ספירה לאחור וקיצורי מקלדת וקליקר. ממשק בעברית או באנגלית. Teleprompter, autocue, script scroller.">
+<meta name="claude:search" content="טלפרומפטר להקלטת שיעורים ווידאו: מנהלים ספריית תסריטים, והטקסט נגלל בקצב קבוע של מילים לדקה מול המצלמה. תומך בעברית ובטקסט מעורב עם אנגלית, מצב מראה, קו קריאה, ספירה לאחור וקיצורי מקלדת וקליקר. ממשק בעברית או באנגלית. Teleprompter, autocue, script scroller.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 
-<main id="editor-view">
+<main id="auth-view" hidden>
+  <div class="auth-card">
+    <div class="auth-head">
+      <h1 data-i18n="title">טלפרומפטר</h1>
+      <button class="lang-btn" type="button" lang="en">English</button>
+    </div>
+
+    <form id="login-form" novalidate>
+      <label><span data-i18n="email">אימייל</span>
+        <input id="login-email" type="email" autocomplete="username" required></label>
+      <label><span data-i18n="password">סיסמה</span>
+        <input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit" data-i18n="login">כניסה</button>
+      <button id="forgot" class="link" type="button" data-i18n="forgot">שכחתי סיסמה</button>
+    </form>
+
+    <form id="password-form" novalidate hidden>
+      <p id="password-intro"></p>
+      <label><span data-i18n="newPassword">סיסמה חדשה</span>
+        <input id="new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="primary" type="submit" data-i18n="setPassword">שמירה וכניסה</button>
+    </form>
+
+    <p id="auth-msg" class="hint" role="status"></p>
+    <p class="hint" data-i18n="inviteOnly">הכניסה למוזמנים בלבד.</p>
+  </div>
+</main>
+
+<main id="editor-view" hidden>
   <header class="top">
     <h1 data-i18n="title">טלפרומפטר</h1>
-    <p id="stats" class="stats" aria-live="polite"></p>
-    <button id="lang" type="button" lang="en">English</button>
-    <button id="start" class="primary" type="button" data-i18n="start">▶ התחל הקראה</button>
+    <p id="account" class="account">
+      <span id="sync-state" role="status"></span>
+      <span id="user-email"></span>
+      <button id="logout" class="link" type="button" data-i18n="logout" hidden>יציאה</button>
+    </p>
+    <button class="lang-btn" type="button" lang="en">English</button>
   </header>
 
-  <label class="field-label" for="script" data-i18n="scriptLabel">תסריט</label>
-  <textarea id="script" dir="auto" spellcheck="false"
-    placeholder="כתבו או הדביקו כאן את התסריט. סימוני במה בסוגריים מרובעים, למשל [שקף 3] או [הפסקה], יוצגו בצבע אחר ולא ייספרו בזמן."></textarea>
-  <p id="save-state" class="hint" aria-live="polite"></p>
+  <div class="workspace">
+    <aside id="library" aria-label="תסריטים">
+      <button id="new-script" type="button" data-i18n="newScript">+ תסריט חדש</button>
+      <input id="search" type="search" autocomplete="off">
+      <ul id="script-list"></ul>
+    </aside>
 
-  <section class="settings" id="settings" aria-label="הגדרות תצוגה">
-    <label><span data-i18n="wpm">מהירות</span> <output data-for="wpm"></output>
-      <input type="range" data-setting="wpm" min="60" max="220" step="5"></label>
-    <label><span data-i18n="fontSize">גודל גופן</span> <output data-for="fontSize"></output>
-      <input type="range" data-setting="fontSize" min="24" max="140" step="2"></label>
-    <label><span data-i18n="width">רוחב שורה</span> <output data-for="width"></output>
-      <input type="range" data-setting="width" min="30" max="100" step="5"></label>
-    <label><span data-i18n="lineHeight">ריווח שורות</span> <output data-for="lineHeight"></output>
-      <input type="range" data-setting="lineHeight" min="1.1" max="2.2" step="0.1"></label>
-    <label><span data-i18n="guidePos">גובה קו הקריאה</span> <output data-for="guidePos"></output>
-      <input type="range" data-setting="guidePos" min="10" max="70" step="5"></label>
-    <label><span data-i18n="countdown">ספירה לאחור</span> <output data-for="countdown"></output>
-      <input type="range" data-setting="countdown" min="0" max="10" step="1"></label>
-    <label class="check"><input type="checkbox" data-setting="mirrorH"> <span data-i18n="mirrorH">מראה אופקית</span></label>
-    <label class="check"><input type="checkbox" data-setting="mirrorV"> <span data-i18n="mirrorV">מראה אנכית</span></label>
-  </section>
+    <section class="editor">
+      <div class="title-row">
+        <input id="title" type="text" maxlength="200" autocomplete="off">
+        <button id="delete-script" type="button" data-i18n="del">מחיקה</button>
+      </div>
+      <label class="field-label" for="script" data-i18n="scriptLabel">תסריט</label>
+      <textarea id="script" dir="auto" spellcheck="false"></textarea>
+      <div class="start-row">
+        <p id="stats" class="stats" aria-live="polite"></p>
+        <button id="start" class="primary" type="button" data-i18n="start">▶ התחל הקראה</button>
+      </div>
+      <p id="save-state" class="hint" aria-live="polite"></p>
 
-  <details class="keys">
-    <summary data-i18n="keysSummary">קיצורי מקלדת וקליקר</summary>
-    <ul id="keys"></ul>
-  </details>
+      <section class="settings" id="settings" aria-label="הגדרות תצוגה">
+        <label><span data-i18n="wpm">מהירות</span> <output data-for="wpm"></output>
+          <input type="range" data-setting="wpm" min="60" max="220" step="5"></label>
+        <label><span data-i18n="fontSize">גודל גופן</span> <output data-for="fontSize"></output>
+          <input type="range" data-setting="fontSize" min="24" max="140" step="2"></label>
+        <label><span data-i18n="width">רוחב שורה</span> <output data-for="width"></output>
+          <input type="range" data-setting="width" min="30" max="100" step="5"></label>
+        <label><span data-i18n="lineHeight">ריווח שורות</span> <output data-for="lineHeight"></output>
+          <input type="range" data-setting="lineHeight" min="1.1" max="2.2" step="0.1"></label>
+        <label><span data-i18n="guidePos">גובה קו הקריאה</span> <output data-for="guidePos"></output>
+          <input type="range" data-setting="guidePos" min="10" max="70" step="5"></label>
+        <label><span data-i18n="countdown">ספירה לאחור</span> <output data-for="countdown"></output>
+          <input type="range" data-setting="countdown" min="0" max="10" step="1"></label>
+        <label class="check"><input type="checkbox" data-setting="mirrorH"> <span data-i18n="mirrorH">מראה אופקית</span></label>
+        <label class="check"><input type="checkbox" data-setting="mirrorV"> <span data-i18n="mirrorV">מראה אנכית</span></label>
+      </section>
+
+      <details class="keys">
+        <summary data-i18n="keysSummary">קיצורי מקלדת וקליקר</summary>
+        <ul id="keys"></ul>
+      </details>
+    </section>
+  </div>
 </main>
 
 <div id="prompter-view" hidden>
